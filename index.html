@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>개인회생 월 변제금 자가 계산기</title>
+<meta name="description" content="소득·가족 수·빚을 넣으면 개인회생 예상 월 변제금과 기간을 참고용으로 계산해 드려요. 입력한 내용은 저장되지 않아요.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --main:#2BB0F0; --accent:#FF7A59; --ink:#13202B; --bg:#F5FAFE; --card:#fff; --line:#DCE8F1; --soft:#5B6B78; }
+  body.ceg { --main:#1F3BD8; --accent:#C6FF3D; --ink:#0E1430; --bg:#F3F5FF; --line:#DADFF5; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; }
+  body { font-family:Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; word-break:keep-all; }
+  .wrap { max-width:460px; margin:0 auto; padding:24px 18px 40px; }
+  header .who { font-size:13px; font-weight:700; color:var(--main); letter-spacing:.02em; }
+  h1 { font-size:26px; line-height:1.3; margin:6px 0 8px; font-weight:800; }
+  .lead { color:var(--soft); font-size:15px; margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px 18px; margin-bottom:14px; }
+  label { display:block; font-weight:700; font-size:15px; margin:0 0 6px; }
+  .hint { font-size:13px; color:var(--soft); margin:-2px 0 8px; }
+  .field { margin-bottom:18px; }
+  .field:last-child { margin-bottom:0; }
+  .num { display:flex; align-items:center; border:1.5px solid var(--line); border-radius:12px; background:#fff; padding:0 14px; }
+  .num:focus-within { border-color:var(--main); }
+  .num input { flex:1; border:0; outline:0; font:inherit; font-size:20px; font-weight:700; padding:12px 0; width:100%; background:transparent; color:var(--ink); }
+  .num span { color:var(--soft); font-weight:600; }
+  .seg { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+  .seg button { font:inherit; font-weight:700; font-size:16px; padding:11px 0; border-radius:10px; border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--main); border-color:var(--main); color:#fff; }
+  .go { width:100%; font:inherit; font-size:18px; font-weight:800; padding:16px; border:0; border-radius:14px; background:var(--main); color:#fff; cursor:pointer; }
+  body.ceg .go { background:var(--main); }
+  #result { display:none; }
+  #result.show { display:block; }
+  .big { font-size:14px; color:var(--soft); font-weight:600; }
+  .money { font-size:40px; font-weight:800; line-height:1.15; margin:2px 0 4px; color:var(--main); }
+  .rows { margin:16px 0 0; padding:0; list-style:none; border-top:1px solid var(--line); }
+  .rows li { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .rows li b { white-space:nowrap; }
+  .note { font-size:14px; background:var(--bg); border-radius:12px; padding:12px 14px; margin-top:14px; }
+  .note p { margin:0 0 6px; } .note p:last-child { margin:0; }
+  .warn { border-left:4px solid var(--accent); }
+  body.ceg .warn { border-left-color:var(--main); }
+  .cta { display:block; text-align:center; text-decoration:none; font-weight:800; font-size:17px; padding:15px; border-radius:14px; margin-top:16px; background:var(--accent); color:var(--ink); }
+  body.uj .cta { color:#fff; }
+  .src { font-size:12px; color:var(--soft); margin-top:18px; }
+  .src p { margin:0 0 6px; }
+  .err { color:#C0392B; font-size:14px; font-weight:600; margin-top:10px; min-height:1em; }
+</style>
+</head>
+<body class="uj">
+<div class="wrap">
+  <header>
+    <div class="who" id="who">의정종합법률사무소</div>
+    <h1>개인회생, 매달 얼마씩<br>갚게 될까?</h1>
+    <p class="lead">숫자 4개로 예상 월 변제금과 기간을 알려 드려요.<br>입력한 내용은 어디에도 저장되지 않아요.</p>
+  </header>
+
+  <div class="card">
+    <div class="field">
+      <label>나를 포함한 가족 수</label>
+      <p class="hint">함께 살며 내 소득으로 생활하는 사람</p>
+      <div class="seg" id="family">
+        <button type="button" data-n="1" aria-pressed="true">1</button>
+        <button type="button" data-n="2" aria-pressed="false">2</button>
+        <button type="button" data-n="3" aria-pressed="false">3</button>
+        <button type="button" data-n="4" aria-pressed="false">4</button>
+        <button type="button" data-n="5" aria-pressed="false">5</button>
+        <button type="button" data-n="6" aria-pressed="false">6+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="income">한 달 실수령 소득</label>
+      <p class="hint">세금·보험료 빼고 통장에 들어오는 돈</p>
+      <div class="num"><input id="income" inputmode="numeric" placeholder="예: 250"><span>만 원</span></div>
+    </div>
+    <div class="field">
+      <label for="debt">갚아야 할 빚 합계</label>
+      <p class="hint">카드·대출·사채 등 (집·차 담보대출은 빼고)</p>
+      <div class="num"><input id="debt" inputmode="numeric" placeholder="예: 5000"><span>만 원</span></div>
+    </div>
+    <div class="field">
+      <label for="asset">내 재산 합계 <span style="font-weight:500;color:var(--soft)">(없으면 0)</span></label>
+      <p class="hint">예금·전월세 보증금·차 시세·보험 해지환급금 등</p>
+      <div class="num"><input id="asset" inputmode="numeric" placeholder="예: 300"><span>만 원</span></div>
+    </div>
+    <button class="go" id="go" type="button">계산하기</button>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+
+  <div class="card" id="result" aria-live="polite">
+    <div class="big">예상 월 변제금</div>
+    <div class="money" id="r-month">-</div>
+    <div class="big" id="r-period">-</div>
+    <ul class="rows">
+      <li><span>법원 기준 생계비 (<span id="r-year"></span>년)</span><b id="r-living">-</b></li>
+      <li><span>총 갚는 돈 (약)</span><b id="r-total">-</b></li>
+      <li><span>줄어들 수 있는 빚 (약)</span><b id="r-cut">-</b></li>
+    </ul>
+    <div class="note warn" id="r-msg"></div>
+    <a class="cta" id="cta" href="https://open.kakao.com/o/shPItfYi" target="_blank" rel="noopener">내 상황으로 무료 상담 받기</a>
+  </div>
+
+  <div class="src">
+    <p><b>참고용 계산이에요.</b> 실제 변제금은 법원이 소득·재산·추가 생계비(주거비·의료비 등)를 보고 정해요. 일반 정보이며 실제 결과는 사건마다 달라요. 결과를 보장하지 않아요.</p>
+    <p>계산 기준: 생계비 = 그해 기준 중위소득(보건복지부 고시) × 60% (개인회생사건 처리지침 제7조 제2항). 변제기간 3년 원칙, 재산(청산가치)만큼은 갚아야 해서 필요하면 최대 5년 (채무자회생법 제611조 제5항, 제614조 제1항 제4호). 무담보 빚 10억 원·담보 빚 15억 원 이하만 신청 가능 (제579조 제1호).</p>
+    <p id="lawyer">광고책임변호사 오재길</p>
+  </div>
+</div>
+
+<script>
+// 기준 중위소득 (월, 원) — 보건복지부 고시
+const MEDIAN = {
+  2026: [2564238, 4199292, 5359036, 6494738, 7556719, 8555952],
+  2027: [2736042, 4480645, 5718091, 6929885, 8063019, 9129201],
+};
+const ACC = {
+  uj:  { who:'의정종합법률사무소', lawyer:'광고책임변호사 오재길', kakao:'https://open.kakao.com/o/shPItfYi' },
+  ceg: { who:'최의곤 법률사무소', lawyer:'광고책임변호사 최의곤', kakao:'https://open.kakao.com/o/sg2lsfYi' },
+};
+const a = new URLSearchParams(location.search).get('a') === 'ceg' ? 'ceg' : 'uj';
+document.body.className = a;
+document.getElementById('who').textContent = ACC[a].who;
+document.getElementById('lawyer').textContent = ACC[a].lawyer;
+document.getElementById('cta').href = ACC[a].kakao;
+
+let family = 1;
+document.querySelectorAll('#family button').forEach(b => b.addEventListener('click', () => {
+  family = +b.dataset.n;
+  document.querySelectorAll('#family button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+}));
+const won = v => Math.round(v / 10000).toLocaleString('ko-KR') + '만 원';
+const val = id => { const s = document.getElementById(id).value.replace(/[^0-9.]/g, ''); return s === '' ? NaN : parseFloat(s) * 10000; };
+['income','debt','asset'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') calc(); }));
+document.getElementById('go').addEventListener('click', calc);
+
+function calc() {
+  const err = document.getElementById('err'); err.textContent = '';
+  const income = val('income'), debt = val('debt'), asset = isNaN(val('asset')) ? 0 : val('asset');
+  if (isNaN(income) || isNaN(debt)) { err.textContent = '소득과 빚 합계를 넣어 주세요.'; return; }
+  if (debt <= 0) { err.textContent = '빚 합계를 0보다 크게 넣어 주세요.'; return; }
+  const year = new Date() >= new Date('2027-01-01T00:00:00+09:00') ? 2027 : 2026;
+  const living = Math.round(MEDIAN[year][family - 1] * 0.6);
+  const free = income - living;
+  const msg = [];
+  let month = 0, months = 0, total = 0;
+
+  if (debt > 10e8) msg.push('무담보 빚이 10억 원을 넘으면 개인회생 대신 다른 절차를 봐야 해요.');
+  if (free <= 0) {
+    msg.push(`소득이 법원 기준 생계비(${won(living)})보다 낮아 매달 낼 돈이 남지 않아요. 추가 생계비 인정이나 파산 등 다른 방법이 맞을 수 있어요.`);
+  } else {
+    month = free; months = 36; total = month * 36;
+    if (total >= debt) {
+      months = Math.ceil(debt / month); total = debt;
+      msg.push('3년 안에 빚을 다 갚는 수준이라 회생으로 줄어드는 빚이 거의 없어요. 다른 방법이 나을 수 있어요.');
+    } else if (asset > total) {
+      const required = Math.min(asset, debt);
+      const need = Math.ceil(required / month);
+      if (need <= 60) { months = need; total = required; msg.push('재산(청산가치)만큼은 갚아야 해서 기간이 3년보다 길어졌어요.'); }
+      else { months = 60; month = Math.ceil(required / 60); total = required; msg.push('재산이 많아 5년 동안 갚아도 소득으로 감당하기 어려운 금액이에요. 상담으로 꼭 확인해 보세요.'); }
+      if (required >= debt) msg.push('재산이 빚보다 많거나 같아 빚을 거의 다 갚게 돼요.');
+    }
+  }
+  const cut = Math.max(0, debt - total);
+  if (!msg.length) msg.push('추가 생계비(주거비·의료비·교육비)가 인정되면 월 변제금이 더 낮아질 수 있어요.');
+
+  document.getElementById('r-month').textContent = free > 0 ? '약 ' + won(month) : '계산 어려움';
+  document.getElementById('r-period').textContent = free > 0 ? `${months}개월 (약 ${(months / 12).toFixed(months % 12 ? 1 : 0)}년)` : '';
+  document.getElementById('r-year').textContent = year;
+  document.getElementById('r-living').textContent = won(living);
+  document.getElementById('r-total').textContent = free > 0 ? won(total) : '-';
+  document.getElementById('r-cut').textContent = free > 0 ? `${won(cut)} (${Math.round(cut / debt * 100)}%)` : '-';
+  document.getElementById('r-msg').innerHTML = msg.map(m => `<p>${m}</p>`).join('');
+  const r = document.getElementById('result'); r.classList.add('show'); r.scrollIntoView({behavior:'smooth', block:'start'});
+}
+</script>
+</body>
+</html>
